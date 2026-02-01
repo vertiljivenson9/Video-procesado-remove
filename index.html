@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vertil Video Processor</title>
+    <style>
+        /* Reset y tipografía */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.5;
+            min-height: 100vh;
+            padding: 15px;
+        }
+        
+        /* Contenedor principal */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 6px;
+            border: 1px solid #d0d7e2;
+            overflow: hidden;
+        }
+        
+        /* Encabezado */
+        header {
+            background-color: #2c3e50;
+            color: #ffffff;
+            padding: 18px 24px;
+            border-bottom: 1px solid #1a252f;
+        }
+        
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .subtitle {
+            font-size: 0.875rem;
+            color: #bdc3c7;
+            font-weight: 400;
+        }
+        
+        /* Sección de carga */
+        .upload-section {
+            padding: 24px;
+            border-bottom: 1px solid #e8edf5;
+        }
+        
+        .upload-area {
+            border: 2px dashed #b8c4d9;
+            border-radius: 4px;
+            padding: 40px 20px;
+            text-align: center;
+            background-color: #f9fafc;
+            cursor: pointer;
+            transition: border-color 0.15s;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            border-color: #7f8c8d;
+        }
+        
+        .upload-area.drag-over {
+            border-color: #2c3e50;
+            background-color: #edf2f9;
+        }
+        
+        .upload-text {
+            font-size: 1rem;
+            color: #3a4a6b;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .upload-hint {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        /* Sección de vista previa */
+        .preview-section {
+            padding: 24px;
+            border-bottom: 1px solid #e8edf5;
+            display: none;
+        }
+        
+        .section-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #2c3e50;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e8edf5;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #000;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        #videoPreview {
+            width: 100%;
+            display: block;
+        }
+        
+        /* Controles de recorte */
+        .crop-controls {
+            margin-top: 24px;
+            padding: 20px;
+            background-color: #f9fafc;
+            border-radius: 4px;
+            border: 1px solid #e8edf5;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #3a4a6b;
+            margin-bottom: 8px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #d0d7e2;
+            border-radius: 3px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #2c3e50;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .value-display {
+            font-size: 0.9rem;
+            color: #2c3e50;
+            font-weight: 500;
+            min-width: 40px;
+        }
+        
+        /* Botones de acción */
+        .action-section {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        button {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+        
+        .btn-primary {
+            background-color: #2c3e50;
+            color: #ffffff;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            background-color: #1a252f;
+        }
+        
+        .btn-primary:disabled {
+            background-color: #7f8c8d;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .btn-secondary {
+            background-color: #e8edf5;
+            color: #3a4a6b;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #d0d7e2;
+        }
+        
+        /* Estados de procesamiento */
+        .processing-section {
+            padding: 24px;
+            display: none;
+            text-align: center;
+        }
+        
+        .progress-container {
+            margin-top: 20px;
+        }
+        
+        .progress-text {
+            font-size: 0.95rem;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background-color: #e8edf5;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: #2c3e50;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        /* Footer */
+        footer {
+            padding: 18px 24px;
+            background-color: #f9fafc;
+            border-top: 1px solid #e8edf5;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            text-align: center;
+        }
+        
+        /* Utilidades */
+        .hidden {
+            display: none;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 0;
+                border: none;
+            }
+            
+            body {
+                padding: 10px;
+            }
+            
+            .slider-container {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            
+            .value-display {
+                text-align: right;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Vertil Video Processor</h1>
+            <div class="subtitle">Procesamiento local de video - Recorte y ajuste de encuadre</div>
+        </header>
+        
+        <div class="upload-section">
+            <div class="upload-area" id="dropArea">
+                <div class="upload-text">Seleccionar o arrastrar archivo de video</div>
+                <div class="upload-hint">Formatos soportados: MP4, WebM, MOV</div>
+            </div>
+            <input type="file" id="fileInput" accept="video/*">
+        </div>
+        
+        <div class="preview-section" id="previewSection">
+            <div class="section-title">Vista previa y ajustes</div>
+            
+            <div class="video-container">
+                <video id="videoPreview" controls></video>
+            </div>
+            
+            <div class="crop-controls">
+                <div class="control-group">
+                    <label class="control-label">Ajuste horizontal (crop lateral)</label>
+                    <div class="slider-container">
+                        <input type="range" id="cropLeft" min="0" max="50" value="0">
+                        <span class="value-display" id="cropLeftValue">0%</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Ajuste vertical (crop superior/inferior)</label>
+                    <div class="slider-container">
+                        <input type="range" id="cropTop" min="0" max="50" value="0">
+                        <span class="value-display" id="cropTopValue">0%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="action-section" id="actionSection">
+            <button id="processBtn" class="btn-primary" disabled>Procesar Video</button>
+            <button id="resetBtn" class="btn-secondary">Reiniciar</button>
+        </div>
+        
+        <div class="processing-section" id="processingSection">
+            <div class="section-title">Procesando video</div>
+            <div class="progress-container">
+                <div class="progress-text" id="progressText">Iniciando procesamiento...</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <div>Vertil Video Processor v1.0 | Procesamiento 100% local en tu navegador</div>
+        </footer>
+    </div>
+
+    <script>
+        // Elementos del DOM
+        const fileInput = document.getElementById('fileInput');
+        const dropArea = document.getElementById('dropArea');
+        const videoPreview = document.getElementById('videoPreview');
+        const previewSection = document.getElementById('previewSection');
+        const processBtn = document.getElementById('processBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const processingSection = document.getElementById('processingSection');
+        const progressText = document.getElementById('progressText');
+        const progressFill = document.getElementById('progressFill');
+        const actionSection = document.getElementById('actionSection');
+        
+        // Controles de recorte
+        const cropLeft = document.getElementById('cropLeft');
+        const cropTop = document.getElementById('cropTop');
+        const cropLeftValue = document.getElementById('cropLeftValue');
+        const cropTopValue = document.getElementById('cropTopValue');
+        
+        // Variables de estado
+        let currentVideoFile = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isProcessing = false;
+        
+        // Evento para seleccionar archivo
+        fileInput.addEventListener('change', function(e) {
+            if (e.target.files && e.target.files[0]) {
+                loadVideo(e.target.files[0]);
+            }
+        });
+        
+        // Evento para arrastrar y soltar
+        dropArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            dropArea.classList.add('drag-over');
+        });
+        
+        dropArea.addEventListener('dragleave', function() {
+            dropArea.classList.remove('drag-over');
+        });
+        
+        dropArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropArea.classList.remove('drag-over');
+            
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                loadVideo(e.dataTransfer.files[0]);
+            }
+        });
+        
+        // Click en área de carga
+        dropArea.addEventListener('click', function() {
+            fileInput.click();
+        });
+        
+        // Actualizar valores de los sliders
+        cropLeft.addEventListener('input', function() {
+            cropLeftValue.textContent = this.value + '%';
+        });
+        
+        cropTop.addEventListener('input', function() {
+            cropTopValue.textContent = this.value + '%';
+        });
+        
+        // Función para cargar video
+        function loadVideo(file) {
+            if (!file.type.startsWith('video/')) {
+                alert('Por favor, selecciona un archivo de video válido.');
+                return;
+            }
+            
+            currentVideoFile = file;
+            
+            const videoURL = URL.createObjectURL(file);
+            videoPreview.src = videoURL;
+            
+            videoPreview.onloadedmetadata = function() {
+                previewSection.style.display = 'block';
+                processBtn.disabled = false;
+                
+                // Reiniciar controles
+                cropLeft.value = 0;
+                cropTop.value = 0;
+                cropLeftValue.textContent = '0%';
+                cropTopValue.textContent = '0%';
+            };
+        }
+        
+        // Evento para procesar video
+        processBtn.addEventListener('click', async function() {
+            if (!currentVideoFile || isProcessing) return;
+            
+            isProcessing = true;
+            processingSection.style.display = 'block';
+            actionSection.style.display = 'none';
+            progressFill.style.width = '0%';
+            progressText.textContent = 'Preparando procesamiento...';
+            
+            try {
+                // Crear canvas para procesamiento
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // Esperar a que el video esté listo
+                await new Promise(resolve => {
+                    if (videoPreview.readyState >= 3) {
+                        resolve();
+                    } else {
+                        videoPreview.addEventListener('canplay', resolve, { once: true });
+                    }
+                });
+                
+                // Configurar canvas con dimensiones ajustadas
+                const cropLeftPercent = parseInt(cropLeft.value) / 100;
+                const cropTopPercent = parseInt(cropTop.value) / 100;
+                
+                const originalWidth = videoPreview.videoWidth;
+                const originalHeight = videoPreview.videoHeight;
+                
+                const cropWidth = originalWidth * (1 - cropLeftPercent);
+                const cropHeight = originalHeight * (1 - cropTopPercent);
+                
+                canvas.width = cropWidth;
+                canvas.height = cropHeight;
+                
+                // Configurar MediaRecorder
+                const stream = canvas.captureStream(30); // 30 FPS
+                mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: 'video/webm;codecs=vp9'
+                });
+                
+                recordedChunks = [];
+                
+                mediaRecorder.ondataavailable = function(event) {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+                
+                mediaRecorder.onstop = function() {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    
+                    // Crear enlace de descarga
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `video_procesado_${Date.now()}.webm`;
+                    
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    
+                    // Limpiar
+                    URL.revokeObjectURL(url);
+                    
+                    // Restaurar interfaz
+                    setTimeout(() => {
+                        processingSection.style.display = 'none';
+                        actionSection.style.display = 'flex';
+                        isProcessing = false;
+                        progressText.textContent = 'Procesamiento completado. Descarga iniciada.';
+                    }, 1000);
+                };
+                
+                // Comenzar grabación
+                mediaRecorder.start();
+                
+                // Procesar video cuadro por cuadro
+                const duration = videoPreview.duration;
+                let currentTime = 0;
+                const frameRate = 30;
+                const frameInterval = 1000 / frameRate;
+                
+                function processFrame() {
+                    if (currentTime >= duration || !isProcessing) {
+                        mediaRecorder.stop();
+                        return;
+                    }
+                    
+                    // Calcular progreso
+                    const progressPercent = (currentTime / duration) * 100;
+                    progressFill.style.width = progressPercent + '%';
+                    progressText.textContent = `Procesando: ${Math.round(progressPercent)}%`;
+                    
+                    // Dibujar frame recortado
+                    videoPreview.currentTime = currentTime;
+                    
+                    videoPreview.onseeked = function() {
+                        // Calcular recorte
+                        const cropX = originalWidth * cropLeftPercent / 2;
+                        const cropY = originalHeight * cropTopPercent / 2;
+                        
+                        // Dibujar porción recortada
+                        ctx.drawImage(
+                            videoPreview,
+                            cropX, cropY, cropWidth, cropHeight,
+                            0, 0, cropWidth, cropHeight
+                        );
+                        
+                        currentTime += 1 / frameRate;
+                        
+                        // Continuar procesamiento
+                        if (currentTime < duration && isProcessing) {
+                            setTimeout(processFrame, frameInterval);
+                        }
+                    };
+                }
+                
+                // Iniciar procesamiento
+                videoPreview.currentTime = 0;
+                setTimeout(() => {
+                    processFrame();
+                }, 100);
+                
+            } catch (error) {
+                console.error('Error procesando video:', error);
+                progressText.textContent = 'Error en el procesamiento. Intenta nuevamente.';
+                
+                setTimeout(() => {
+                    processingSection.style.display = 'none';
+                    actionSection.style.display = 'flex';
+                    isProcessing = false;
+                }, 2000);
+            }
+        });
+        
+        // Evento para reiniciar
+        resetBtn.addEventListener('click', function() {
+            if (isProcessing) {
+                isProcessing = false;
+                
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    mediaRecorder.stop();
+                }
+            }
+            
+            videoPreview.src = '';
+            previewSection.style.display = 'none';
+            processingSection.style.display = 'none';
+            actionSection.style.display = 'flex';
+            processBtn.disabled = true;
+            currentVideoFile = null;
+            fileInput.value = '';
+            
+            // Reiniciar controles
+            cropLeft.value = 0;
+            cropTop.value = 0;
+            cropLeftValue.textContent = '0%';
+            cropTopValue.textContent = '0%';
+        });
+    </script>
+</body>
+</html>
